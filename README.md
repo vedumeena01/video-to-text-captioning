@@ -10,7 +10,7 @@ An end-to-end multimodal deep learning pipeline developed in PyTorch that genera
 
 ## 🌟 Key Highlights & Architecture
 
-The pipeline implements a state-of-the-art dual-backbone encoder coupled with a GPT-style autoregressive Transformer decoder:
+The pipeline implements a dual-backbone encoder coupled with a GPT-style autoregressive Transformer decoder:
 
 1. **Spatial Visual Encoder (ResNet-152):** Extracts dense 2D feature representations across sampled video keyframes, capturing spatial attributes, objects, and scenes.
 2. **Temporal Motion Encoder (C3D):** Processes consecutive frame chunks using 3D convolutional kernels to extract temporal motion vectors and action dynamics.
@@ -52,8 +52,15 @@ Open and run `video-to-text.ipynb` in Jupyter Notebook or Google Colab with GPU 
 ---
 
 ## 📊 Evaluation & Metrics
-- **BLEU-4 / METEOR:** Evaluated on benchmark video-caption pairs with contrastive loss alignment.
-- **Inference Speed:** Real-time feature extraction pipeline with batch frame caching.
+Results recorded in the notebook after 5 epochs on MSR-VTT clips:
+
+| Metric | Validation result |
+| :--- | :---: |
+| SPICE | 0.0776 |
+| Token accuracy | 34.41% |
+| Loss | 4.3587 |
+
+This is an early baseline from a short training run. Captions are often simple or generic.
 
 ---
 
