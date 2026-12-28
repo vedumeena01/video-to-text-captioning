@@ -1,68 +1,99 @@
-# Video-to-Text Multimodal Captioning Pipeline 🎥🤖
+<div align="center">
 
-An end-to-end multimodal deep learning pipeline developed in PyTorch that generates rich natural language captions from video sequences by extracting and fusing spatiotemporal feature embeddings.
+<a href="video-to-text.ipynb"><picture><source media="(max-width: 640px)" srcset=".github/assets/banner-mobile.svg"><img src=".github/assets/banner.svg" width="100%" alt="Video to Text: watches a short clip and writes one sentence about it"></picture></a>
 
-[![Python](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-orange.svg)](https://pytorch.org/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+<a href="video-to-text.ipynb"><img src=".github/assets/btn-notebook.svg" width="160" alt="Notebook"></a>
+<a href="#results"><img src=".github/assets/btn-results.svg" width="160" alt="Results"></a>
+<a href="#limitations-and-next-steps"><img src=".github/assets/btn-next.svg" width="160" alt="Next steps"></a>
 
----
+A PyTorch model that watches 16 frames of a video and describes them in a sentence, trained on MSR-VTT clips.
 
-## 🌟 Key Highlights & Architecture
+<img src="https://img.shields.io/badge/Python-161F2D?style=flat-square&logo=python&logoColor=DCE9F7" height="24" alt="Python"> <img src="https://img.shields.io/badge/PyTorch-161F2D?style=flat-square&logo=pytorch&logoColor=DCE9F7" height="24" alt="PyTorch"> <img src="https://img.shields.io/badge/Jupyter-161F2D?style=flat-square&logo=jupyter&logoColor=DCE9F7" height="24" alt="Jupyter">
 
-The pipeline implements a dual-backbone encoder coupled with a GPT-style autoregressive Transformer decoder:
+</div>
 
-1. **Spatial Visual Encoder (ResNet-152):** Extracts dense 2D feature representations across sampled video keyframes, capturing spatial attributes, objects, and scenes.
-2. **Temporal Motion Encoder (C3D):** Processes consecutive frame chunks using 3D convolutional kernels to extract temporal motion vectors and action dynamics.
-3. **Cross-Modal Fusion Layer:** Merges spatial and temporal feature vectors into a unified, high-density context embedding (512-dim).
-4. **GPT-Style Transformer Decoder:** Autoregressively generates syntactically coherent captions using subword tokenization (`tiktoken` / GPT-2 vocab).
-5. **Hybrid Loss Function:** Combines Cross-Entropy with Contrastive Loss to maximize visual-textual semantic alignment and penalize hallucinated tokens.
+## How it works
 
----
+<div align="center">
 
-## 🏗️ System Architecture
+<a href="#how-it-works"><picture><source media="(max-width: 640px)" srcset=".github/assets/flow-mobile.svg"><img src=".github/assets/flow.svg" width="100%" alt="16 frames from an MSR-VTT video go through ResNet-152 for what is in each frame and a 3D CNN for motion, then a transformer decoder writes one sentence in English"></picture></a>
 
-```
-[Video Input Stream (16 Keyframes)]
-          │
-          ├──► Spatial Branch:  ResNet-152 (2D CNN)  ──► 2048-d Spatial Feats ─┐
-          │                                                                      ├─► [Cross-Modal Fusion] ──► 512-d Context
-          └──► Temporal Branch: C3D (3D CNN)         ──► 4096-d Motion Feats  ─┘            │
-                                                                                             ▼
-                                                                                   [Transformer Decoder]
-                                                                                             │
-                                                                                             ▼
-                                                                                [Generated Video Caption]
-```
+</div>
 
----
+1. **ResNet-152**, already trained on ImageNet, describes what is in each frame.
+2. **A small 3D CNN** in the style of C3D looks at all 16 frames together to capture motion.
+3. **A fusion layer** joins the two into one 512-number summary of the clip.
+4. **A GPT-style transformer decoder** writes the caption one word piece at a time.
 
-## 🚀 Getting Started
+Training combines cross-entropy, for choosing the right next word, with a contrastive loss that pulls each clip closer to its own caption.
 
-### 1. Prerequisites & Installation
+## Results
+
+After 5 epochs, on the validation clips:
+
+| Metric | Result |
+| :-- | --: |
+| Loss | 4.3587 |
+| Token accuracy | 34.41% |
+| SPICE | 0.0776 |
+
+This is an early baseline from a short training run. Captions are often simple or generic, for example:
+
+> a man is giving a speech
+>
+> a band is performing a song on stage
+
+<details>
+<summary><b>Training settings</b></summary>
+<br>
+
+| Setting | Value |
+| :-- | :-- |
+| Frames per clip | 16 |
+| Epochs | 5 |
+| Batch size | 8 |
+| Learning rate | 1e-4 |
+| Embedding size | 512 |
+| Decoder | 4 layers, 8 heads |
+| Longest caption | 32 tokens |
+| Contrastive loss weight | 0.1 |
+| Tokenizer | GPT-2, through `tiktoken` |
+
+</details>
+
+## Run it
+
 ```bash
 git clone https://github.com/vedumeena01/video-to-text-captioning.git
 cd video-to-text-captioning
-pip install torch torchvision torchaudio opencv-python tiktoken tqdm numpy
+pip install torch torchvision tiktoken numpy pycocoevalcap notebook
 ```
 
-### 2. Running Training / Inference
-Open and run `video-to-text.ipynb` in Jupyter Notebook or Google Colab with GPU acceleration enabled.
+Open [`video-to-text.ipynb`](video-to-text.ipynb) in Jupyter, Kaggle or Colab with a GPU. The SPICE score also needs Java.
 
----
+The MSR-VTT data is not included. The notebook expects clips that are already cut into 16 frames, in this layout. Set the two paths near the top of the training cell:
 
-## 📊 Evaluation & Metrics
-Results recorded in the notebook after 5 epochs on MSR-VTT clips:
+```
+data/
+├── captions.json
+└── clips/
+    └── <video id>/clip.npy
+```
 
-| Metric | Validation result |
-| :--- | :---: |
-| SPICE | 0.0776 |
-| Token accuracy | 34.41% |
-| Loss | 4.3587 |
+## Limitations and next steps
 
-This is an early baseline from a short training run. Captions are often simple or generic.
+- The 3D CNN starts from random weights and stays frozen, so it adds little real motion information. Loading pretrained C3D weights, or training it, is the first thing to try.
+- The scores were measured while the decoder was given the correct previous words. Scores for captions written from scratch would be lower.
+- Five epochs is short. Longer training and beam search should make the captions more specific.
 
----
+## License
 
-## 👤 Author
-- **Vedprakash Meena** ([@vedumeena01](https://github.com/vedumeena01))
+Released under the [MIT License](LICENSE).
+
+<div align="center">
+
+<a href="https://github.com/vedumeena01"><img src=".github/assets/footer.svg" width="100%" alt="More projects by Vedprakash Meena"></a>
+
+Built by [Vedprakash Meena](https://github.com/vedumeena01) &nbsp;·&nbsp; [Portfolio](https://vedumeena01.github.io) &nbsp;·&nbsp; [LinkedIn](https://linkedin.com/in/vedprakash-meena-58a427309)
+
+</div>
